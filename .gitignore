@@ -1,0 +1,4 @@
+out/
+*.class
+results/random_*.txt
+results/roundtrip_test.txt

@@ -1,0 +1,519 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Course Planner - Technical Report</title><style>
+@page { size: A4; margin: 17mm 16mm 18mm; @bottom-center { content: counter(page); } }
+body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.3pt; line-height: 1.42; color: #161616; }
+h1 { font-size: 21pt; margin: 0; color: #12305a; }
+h2 { font-size: 13.5pt; color: #12305a; border-bottom: 1.6px solid #12305a; padding-bottom: 2px; margin: 18px 0 7px; page-break-after: avoid; }
+h3 { font-size: 11pt; margin: 11px 0 3px; page-break-after: avoid; }
+p { margin: 4px 0 6px; text-align: justify; }
+code { font-family: Consolas, monospace; font-size: 9.2pt; background: #f1f3f7; padding: 0 2px; }
+pre { font-family: Consolas, monospace; font-size: 8.4pt; background: #f6f7f9; border: 1px solid #dde; padding: 6px 8px; white-space: pre-wrap; page-break-inside: avoid; margin: 4px 0 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 9.1pt; margin: 4px 0 9px; page-break-inside: avoid; }
+th, td { border: 1px solid #c4c8d0; padding: 3px 6px; text-align: left; vertical-align: top; }
+th { background: #12305a; color: #fff; }
+.num td:nth-child(n+2) { text-align: right; }
+.cover { border-bottom: 3px solid #12305a; padding-bottom: 10px; margin-bottom: 8px; }
+.meta td { border: none; padding: 1px 8px 1px 0; font-size: 10pt; }
+.box { background: #eef3fb; border-left: 4px solid #12305a; padding: 6px 10px; margin: 6px 0 9px; page-break-inside: avoid; }
+.fig { text-align: center; margin: 6px 0; page-break-inside: avoid; }
+.cap { font-size: 9pt; color: #444; text-align: center; margin-bottom: 8px; }
+.uml svg { width: 100%; height: auto; }
+ul, ol { margin: 3px 0 7px 20px; padding: 0; } li { margin: 1px 0; }
+.toc li { margin: 0; }
+</style></head><body>
+<div class="cover">
+<div style="font-size:10pt;letter-spacing:2px;color:#555;font-weight:600">DATA STRUCTURES &middot; INDIVIDUAL TERM PROJECT 2026/2027</div>
+<h1>University Course Planner</h1>
+<div style="font-size:12pt;color:#333">Technical Report &mdash; Project 4: DFS-based vs. queue-based (Kahn) topological sorting</div>
+</div>
+<table class="meta">
+<tr><td><b>Student</b></td><td>Talha Gen&ccedil; (ID 1008664)</td></tr>
+<tr><td><b>Course</b></td><td>Data Structures, 2026/2027</td></tr>
+<tr><td><b>Language / library</b></td><td>Java 17, Princeton algs4 (<code>algs4.jar</code>)</td></tr>
+<tr><td><b>Repository</b></td><td><a href="https://github.com/talhagencc/ds-course-planner">https://github.com/talhagencc/ds-course-planner</a></td></tr>
+<tr><td><b>Date</b></td><td>December 2026</td></tr>
+</table>
+<ol class="toc"><li>Introduction and project objectives</li><li>Problem definition</li><li>Functional requirements</li><li>System design and UML class diagram</li><li>Selected algorithms and data structures</li><li>Implementation details</li><li>Algorithm comparison and complexity analysis</li><li>Testing methodology and results</li><li>Performance evaluation</li><li>Conclusion and possible improvements</li><li>References</li></ol>
+
+<h2>1. Introduction and project objectives</h2>
+<p>Every university programme is a web of prerequisites: <i>Algorithms</i> needs <i>Data Structures</i>, which needs
+<i>Object-Oriented Programming</i> and <i>Discrete Mathematics</i>, and so on. Students ask the same questions every semester:
+in which order can I take the courses, what am I allowed to take now, and how many semesters do I need? Curriculum
+designers need to know whether a change accidentally creates a circular requirement that nobody can ever satisfy.</p>
+<p>The objectives of this project were to:</p>
+<ul>
+<li>model a curriculum as a directed graph and keep it editable (add/remove courses and prerequisites);</li>
+<li>produce a valid course order with two different topological-sorting algorithms and compare them experimentally and theoretically;</li>
+<li>detect circular prerequisites and name the courses that form the cycle;</li>
+<li>answer practical questions: direct prerequisites, dependent courses, eligibility for a student, and a semester-by-semester plan;</li>
+<li>implement the core algorithm (Kahn's algorithm, including cycle extraction) independently, and verify everything with automated tests.</li>
+</ul>
+
+<h2>2. Problem definition</h2>
+<p>Let <i>C</i> be a set of <i>V</i> courses and <i>P</i> a set of <i>E</i> prerequisite pairs. A pair (<i>p</i>, <i>c</i>) means
+&ldquo;<i>p</i> must be passed before <i>c</i>&rdquo;. This is a directed graph with an edge <i>p</i>&nbsp;&rarr;&nbsp;<i>c</i>. A
+<b>valid course order</b> is a sequence of all courses in which, for every edge <i>p</i>&nbsp;&rarr;&nbsp;<i>c</i>, <i>p</i> appears before
+<i>c</i>: a <b>topological order</b>. Such an order exists if and only if the graph is a directed acyclic graph (DAG). If the graph
+contains a directed cycle (e.g. <code>CE102 &rarr; CE201 &rarr; CE202 &rarr; CE102</code>), no student can ever finish those courses, and the
+program must report the cycle instead of an order.</p>
+<p>Additional questions on the same graph: the direct prerequisites of a course (incoming edges), the courses that require it
+(outgoing edges), the courses a student can take given a set of completed courses (all incoming neighbours completed), and a
+partition of the courses into semesters such that every course is in a later semester than all its prerequisites and no
+semester holds more than <i>k</i> courses.</p>
+<p><b>Dataset.</b> <code>data/curriculum.txt</code> contains a <b>simulated</b> 4-year computer-engineering programme written for this
+project (it is not the official curriculum of any university): <b>32 courses and 45 prerequisite relationships</b>, above the
+required minimum of 25 courses and 40 relationships. <code>data/curriculum_with_cycle.txt</code> is the same data with one deliberate
+mistake that closes a cycle. Larger inputs (up to 512,000 courses and 1.5 million relationships) are produced by the generator
+program <code>planner.tools.CurriculumGenerator</code>, which is part of the submission.</p>
+
+<h2>3. Functional requirements</h2>
+<table class=""><tr><th>#</th><th>Requirement (project document)</th><th>Where it is implemented</th><th>Menu</th></tr><tr><td>1</td><td>Add and remove courses</td><td><code>Curriculum.addCourse / removeCourse</code></td><td>2, 3</td></tr><tr><td>2</td><td>Add and remove prerequisite relationships</td><td><code>Curriculum.addPrerequisite / removePrerequisite</code></td><td>4, 5</td></tr><tr><td>3</td><td>Display prerequisites of a selected course</td><td><code>Curriculum.prerequisitesOf</code> (and <code>dependentsOf</code>)</td><td>6, 7</td></tr><tr><td>4</td><td>Generate a valid order for completing courses</td><td><code>KahnTopologicalSorter</code>, <code>DfsTopologicalSorter</code></td><td>8</td></tr><tr><td>5</td><td>Detect circular prerequisites</td><td><code>DirectedCycle</code> (DFS) and <code>KahnTopologicalSorter.extractCycle</code></td><td>9</td></tr><tr><td>6</td><td>Identify courses students are eligible to take</td><td><code>EligibilityChecker.eligibleCourses</code></td><td>10</td></tr><tr><td>7</td><td>Display course dependency relationships</td><td>adjacency list of the <code>Digraph</code></td><td>12</td></tr><tr><td>+</td><td>Semester plan with a course limit (extension)</td><td><code>SemesterPlanner.plan</code> (MinPQ)</td><td>11</td></tr><tr><td>+</td><td>Side-by-side algorithm comparison; load/save data files</td><td><code>CoursePlannerApp</code>, <code>CurriculumIO</code></td><td>13, 14, 15</td></tr></table>
+<p>Non-functional requirements from section 5 of the project document are covered as follows: Java + algs4 only; at least three
+relevant data structures/algorithms (nine algs4 classes plus own algorithms, section 5); one independently implemented core
+algorithm (Kahn, section 6); input validation and error handling for every user input (unknown codes, self-prerequisites,
+duplicates, invalid numbers and file errors are reported as messages and never crash the program); object-oriented design
+(section 4); a menu-driven console interface.</p>
+
+<h2>4. System design and UML class diagram</h2>
+<p>The code is organised in six packages, each with one responsibility:</p>
+<ul>
+<li><b>planner.model</b> &mdash; <code>Course</code> (immutable value object) and <code>Curriculum</code>, the editable &ldquo;source of truth&rdquo;.</li>
+<li><b>planner.graph</b> &mdash; <code>CourseGraph</code>, a read-only snapshot of the curriculum as an algs4 <code>Digraph</code> plus the mapping between course codes and vertex numbers.</li>
+<li><b>planner.algorithms</b> &mdash; the <code>TopologicalSorter</code> interface with the two compared implementations, <code>SortResult</code>, <code>SemesterPlanner</code>, <code>EligibilityChecker</code> and the independent checker <code>OrderValidator</code>.</li>
+<li><b>planner.io</b> &mdash; <code>CurriculumIO</code> reads and writes the text format.</li>
+<li><b>planner.app</b> &mdash; <code>CoursePlannerApp</code>, the console menu (input, output, error messages only).</li>
+<li><b>planner.tools</b> &mdash; <code>CurriculumGenerator</code>, <code>Benchmark</code> and <code>StackDepthCheck</code> for the experiments; tests are in <code>test/planner/PlannerTests.java</code>.</li>
+</ul>
+<div class="box"><b>Key design decision &mdash; why two representations?</b> algs4's <code>Digraph</code> is ideal for the algorithms
+(array of adjacency bags, O(1) edge insertion) but it has no method to remove an edge or a vertex, while the project requires
+removing courses and prerequisites. The program therefore keeps the editable data in symbol tables (<code>Curriculum</code>) and builds
+a fresh <code>Digraph</code> in O(V + E) whenever an algorithm runs. Since every algorithm is itself &Omega;(V + E), rebuilding does
+not change any asymptotic cost, and the graph can never get out of sync with the data. Vertices are numbered in alphabetical order
+of the course codes, so all outputs are deterministic.</div>
+<p><b>Strategy pattern.</b> Both sorting approaches implement <code>TopologicalSorter</code> and return a <code>SortResult</code> (either an
+order or a cycle). The menu, the tests and the benchmark run either algorithm through the same code, which makes the comparison fair.</p>
+<div class="fig uml"><svg xmlns="http://www.w3.org/2000/svg" width="1620" height="1050" viewBox="0 0 1620 1050" font-family="Consolas, 'Courier New', monospace" font-size="11">
+<defs>
+<marker id="tri" viewBox="0 0 12 12" refX="12" refY="6" markerWidth="14" markerHeight="14" orient="auto-start-reverse"><path d="M0,0 L12,6 L0,12 z" fill="white" stroke="black"/></marker>
+<marker id="open" viewBox="0 0 12 12" refX="12" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L12,6 L0,12" fill="none" stroke="black"/></marker>
+<marker id="dfill" viewBox="0 0 16 10" refX="16" refY="5" markerWidth="18" markerHeight="12" orient="auto-start-reverse"><path d="M0,5 L8,0 L16,5 L8,10 z" fill="black" stroke="black"/></marker>
+<marker id="dopen" viewBox="0 0 16 10" refX="16" refY="5" markerWidth="18" markerHeight="12" orient="auto-start-reverse"><path d="M0,5 L8,0 L16,5 L8,10 z" fill="white" stroke="black"/></marker>
+</defs>
+<polyline points="356.8,144.0 420.0,144.0" fill="none" stroke="black" marker-end="url(#open)"/>
+<text x="368.4" y="140.0" fill="#b00020" font-size="10">1</text>
+<text x="415.2" y="140.0" fill="#b00020" font-size="10">1</text>
+<text x="392.4" y="156.0" fill="#1d4ed8" font-size="10" font-style="italic">edits</text>
+<polyline points="300,268 300,305 999,305 999,330" fill="none" stroke="black" marker-end="url(#open)"/>
+<text x="304.0" y="282.5" fill="#b00020" font-size="10">1</text>
+<text x="1003.0" y="313.5" fill="#b00020" font-size="10">2</text>
+<text x="653.5" y="301.0" fill="#1d4ed8" font-size="10" font-style="italic">dfs, kahn</text>
+<polyline points="822.8,146.3 880.0,146.9" fill="none" stroke="black" marker-start="url(#dfill)"/>
+<text x="833.7" y="142.3" fill="#b00020" font-size="10">1</text>
+<text x="876.0" y="142.8" fill="#b00020" font-size="10">0..*</text>
+<text x="855.4" y="158.6" fill="#1d4ed8" font-size="10" font-style="italic">courses</text>
+<polyline points="617.0,268.0 614.9,330.0" fill="none" stroke="black" stroke-dasharray="6,4" marker-end="url(#open)"/>
+<text x="620.0" y="311.0" fill="#1d4ed8" font-size="10" font-style="italic">&lt;&lt;create&gt;&gt; buildGraph()</text>
+<polyline points="803,345 845,345 845,285 1438,285 1438,128" fill="none" stroke="black" marker-start="url(#dfill)"/>
+<text x="828.0" y="341.0" fill="#b00020" font-size="10">1</text>
+<text x="1442.0" y="202.5" fill="#b00020" font-size="10">1</text>
+<text x="841.0" y="311.0" text-anchor="end" fill="#1d4ed8" font-size="10" font-style="italic">Digraph + hash ST</text>
+<polyline points="793.1,580.0 951.3,424.0" fill="none" stroke="black" stroke-dasharray="6,4" marker-end="url(#tri)"/>
+<polyline points="1069.4,580.0 1015.2,424.0" fill="none" stroke="black" stroke-dasharray="6,4" marker-end="url(#tri)"/>
+<polyline points="1117.8,382.7 1300.0,391.5" fill="none" stroke="black" stroke-dasharray="6,4" marker-end="url(#open)"/>
+<text x="1212.9" y="399.1" fill="#1d4ed8" font-size="10" font-style="italic">&lt;&lt;create&gt;&gt;</text>
+<polyline points="299.8,330.0 420.0,260.5" fill="none" stroke="black" stroke-dasharray="6,4" marker-end="url(#open)"/>
+<text x="363.9" y="307.2" fill="#1d4ed8" font-size="10" font-style="italic">load/save</text>
+<polyline points="400,580 400,280 445,280 445,268" fill="none" stroke="black" stroke-dasharray="6,4" marker-end="url(#open)"/>
+<text x="426.5" y="276.0" fill="#1d4ed8" font-size="10" font-style="italic">reads</text>
+<polyline points="826.6,890.0 825.8,854.0" fill="none" stroke="black" stroke-dasharray="6,4" marker-end="url(#open)"/>
+<text x="830.2" y="884.0" fill="#1d4ed8" font-size="10" font-style="italic">checks</text>
+<polyline points="1026.7,890.0 1060.0,879.8" fill="none" stroke="black" stroke-dasharray="6,4" marker-end="url(#open)"/>
+<text x="1047.4" y="896.9" fill="#1d4ed8" font-size="10" font-style="italic">graphs</text>
+<polyline points="1224.5,910.0 1233.0,882.0" fill="none" stroke="black" stroke-dasharray="6,4" marker-end="url(#open)"/>
+<rect x="20" y="20" width="336.8" height="248.0" fill="#fff7e8" stroke="black"/>
+<text x="188.4" y="34.0" text-anchor="middle" font-weight="bold">CoursePlannerApp</text>
+<text x="352.8" y="31" text-anchor="end" font-size="8" fill="#666">app</text>
+<line x1="20" y1="42" x2="356.8" y2="42" stroke="black"/>
+<text x="26.0" y="56.0" text-decoration="underline">- DEFAULT_FILE : String = &quot;data/curriculum.txt&quot;</text>
+<text x="26.0" y="70.0">- in : Scanner</text>
+<text x="26.0" y="84.0">- curriculum : Curriculum</text>
+<text x="26.0" y="98.0">- dfs : TopologicalSorter</text>
+<text x="26.0" y="112.0">- kahn : TopologicalSorter</text>
+<line x1="20" y1="120" x2="356.8" y2="120" stroke="black"/>
+<text x="26.0" y="134.0" text-decoration="underline">+ main(args : String[]) : void</text>
+<text x="26.0" y="148.0">+ CoursePlannerApp(c : Curriculum, in : Scanner)</text>
+<text x="26.0" y="162.0">+ run() : void</text>
+<text x="26.0" y="176.0">- courseOrder() : void</text>
+<text x="26.0" y="190.0">- detectCycle() : void</text>
+<text x="26.0" y="204.0">- eligibility() : void</text>
+<text x="26.0" y="218.0">- semesterPlan() : void</text>
+<text x="26.0" y="232.0">- showDependencies() : void</text>
+<text x="26.0" y="246.0">- compareAlgorithms() : void</text>
+<text x="26.0" y="260.0">- (other menu actions) : void</text>
+<rect x="60" y="330" width="317.0" height="94.0" fill="#fff7e8" stroke="black"/>
+<text x="218.5" y="344.0" text-anchor="middle">&lt;&lt;utility&gt;&gt;</text>
+<text x="218.5" y="358.0" text-anchor="middle" font-weight="bold">CurriculumIO</text>
+<text x="373.0" y="341" text-anchor="end" font-size="8" fill="#666">io</text>
+<line x1="60" y1="366" x2="377.0" y2="366" stroke="black"/>
+<line x1="60" y1="388" x2="377.0" y2="388" stroke="black"/>
+<text x="66.0" y="402.0" text-decoration="underline">+ load(path : String) : Curriculum</text>
+<text x="66.0" y="416.0" text-decoration="underline">+ save(c : Curriculum, path : String) : void</text>
+<rect x="20" y="580" width="521.6" height="108.0" fill="#eefaf0" stroke="black"/>
+<text x="280.8" y="594.0" text-anchor="middle">&lt;&lt;utility&gt;&gt;</text>
+<text x="280.8" y="608.0" text-anchor="middle" font-weight="bold">EligibilityChecker</text>
+<text x="537.6" y="591" text-anchor="end" font-size="8" fill="#666">algorithms</text>
+<line x1="20" y1="616" x2="541.6" y2="616" stroke="black"/>
+<line x1="20" y1="638" x2="541.6" y2="638" stroke="black"/>
+<text x="26.0" y="652.0" text-decoration="underline">+ parseCompleted(c : Curriculum, text : String) : SET&lt;String&gt;</text>
+<text x="26.0" y="666.0" text-decoration="underline">+ eligibleCourses(c : Curriculum, done : SET&lt;String&gt;) : Queue&lt;String&gt;</text>
+<text x="26.0" y="680.0" text-decoration="underline">+ inconsistentCompleted(c : Curriculum, done : SET&lt;String&gt;) : Queue&lt;String&gt;</text>
+<rect x="20" y="720" width="455.6" height="80.0" fill="#eefaf0" stroke="black"/>
+<text x="247.8" y="734.0" text-anchor="middle">&lt;&lt;utility&gt;&gt;</text>
+<text x="247.8" y="748.0" text-anchor="middle" font-weight="bold">SemesterPlanner</text>
+<text x="471.6" y="731" text-anchor="end" font-size="8" fill="#666">algorithms</text>
+<line x1="20" y1="756" x2="475.6" y2="756" stroke="black"/>
+<line x1="20" y1="778" x2="475.6" y2="778" stroke="black"/>
+<text x="26.0" y="792.0" text-decoration="underline">+ plan(g : Digraph, maxPerSemester : int) : Queue&lt;Queue&lt;Integer&gt;&gt;</text>
+<rect x="420" y="20" width="402.8" height="248.0" fill="#eef4ff" stroke="black"/>
+<text x="621.4" y="34.0" text-anchor="middle" font-weight="bold">Curriculum</text>
+<text x="818.8" y="31" text-anchor="end" font-size="8" fill="#666">model</text>
+<line x1="420" y1="42" x2="822.8" y2="42" stroke="black"/>
+<text x="426.0" y="56.0">- courses : ST&lt;String, Course&gt;</text>
+<text x="426.0" y="70.0">- prerequisites : ST&lt;String, SET&lt;String&gt;&gt;</text>
+<text x="426.0" y="84.0">- prerequisiteCount : int</text>
+<line x1="420" y1="92" x2="822.8" y2="92" stroke="black"/>
+<text x="426.0" y="106.0">+ addCourse(c : Course) : void</text>
+<text x="426.0" y="120.0">+ removeCourse(code : String) : Course</text>
+<text x="426.0" y="134.0">+ contains(code : String) : boolean</text>
+<text x="426.0" y="148.0">+ require(code : String) : Course</text>
+<text x="426.0" y="162.0">+ allCourses() : Iterable&lt;Course&gt;</text>
+<text x="426.0" y="176.0">+ courseCount() : int</text>
+<text x="426.0" y="190.0">+ prerequisiteCount() : int</text>
+<text x="426.0" y="204.0">+ addPrerequisite(course : String, pre : String) : void</text>
+<text x="426.0" y="218.0">+ removePrerequisite(course : String, pre : String) : void</text>
+<text x="426.0" y="232.0">+ prerequisitesOf(code : String) : Iterable&lt;String&gt;</text>
+<text x="426.0" y="246.0">+ dependentsOf(code : String) : Iterable&lt;String&gt;</text>
+<text x="426.0" y="260.0">+ buildGraph() : CourseGraph</text>
+<rect x="880" y="60" width="369.8" height="178.0" fill="#eef4ff" stroke="black"/>
+<text x="1064.9" y="74.0" text-anchor="middle" font-weight="bold">Course</text>
+<text x="1245.8" y="71" text-anchor="end" font-size="8" fill="#666">model</text>
+<line x1="880" y1="82" x2="1249.8" y2="82" stroke="black"/>
+<text x="886.0" y="96.0">- code : String {readOnly}</text>
+<text x="886.0" y="110.0">- name : String {readOnly}</text>
+<text x="886.0" y="124.0">- credits : int {readOnly}</text>
+<line x1="880" y1="132" x2="1249.8" y2="132" stroke="black"/>
+<text x="886.0" y="146.0">+ Course(code : String, name : String, credits : int)</text>
+<text x="886.0" y="160.0" text-decoration="underline">+ normalizeCode(code : String) : String</text>
+<text x="886.0" y="174.0">+ code() : String</text>
+<text x="886.0" y="188.0">+ name() : String</text>
+<text x="886.0" y="202.0">+ credits() : int</text>
+<text x="886.0" y="216.0">+ compareTo(o : Course) : int</text>
+<text x="886.0" y="230.0">+ toString() : String</text>
+<rect x="420" y="330" width="383.0" height="192.0" fill="#eef4ff" stroke="black"/>
+<text x="611.5" y="344.0" text-anchor="middle" font-weight="bold">CourseGraph</text>
+<text x="799.0" y="341" text-anchor="end" font-size="8" fill="#666">graph</text>
+<line x1="420" y1="352" x2="803.0" y2="352" stroke="black"/>
+<text x="426.0" y="366.0">- digraph : Digraph</text>
+<text x="426.0" y="380.0">- indexOf : SeparateChainingHashST&lt;String, Integer&gt;</text>
+<text x="426.0" y="394.0">- codes : String[]</text>
+<line x1="420" y1="402" x2="803.0" y2="402" stroke="black"/>
+<text x="426.0" y="416.0">+ CourseGraph(codes : String[])</text>
+<text x="426.0" y="430.0" text-decoration="underline">+ ofDigraph(g : Digraph) : CourseGraph</text>
+<text x="426.0" y="444.0">+ addPrerequisite(course : String, pre : String) : void</text>
+<text x="426.0" y="458.0">+ index(code : String) : int</text>
+<text x="426.0" y="472.0">+ code(v : int) : String</text>
+<text x="426.0" y="486.0">+ digraph() : Digraph</text>
+<text x="426.0" y="500.0">+ V() : int</text>
+<text x="426.0" y="514.0">+ E() : int</text>
+<rect x="880" y="330" width="237.8" height="94.0" fill="#eefaf0" stroke="black"/>
+<text x="998.9" y="344.0" text-anchor="middle">&lt;&lt;interface&gt;&gt;</text>
+<text x="998.9" y="358.0" text-anchor="middle" font-weight="bold">TopologicalSorter</text>
+<text x="1113.8" y="341" text-anchor="end" font-size="8" fill="#666">algorithms</text>
+<line x1="880" y1="366" x2="1117.8" y2="366" stroke="black"/>
+<line x1="880" y1="388" x2="1117.8" y2="388" stroke="black"/>
+<text x="886.0" y="402.0" font-style="italic">+ name() : String</text>
+<text x="886.0" y="416.0" font-style="italic">+ sort(g : Digraph) : SortResult</text>
+<rect x="620" y="580" width="251.0" height="94.0" fill="#eefaf0" stroke="black"/>
+<text x="745.5" y="594.0" text-anchor="middle" font-weight="bold">DfsTopologicalSorter</text>
+<text x="867.0" y="591" text-anchor="end" font-size="8" fill="#666">algorithms</text>
+<line x1="620" y1="602" x2="871.0" y2="602" stroke="black"/>
+<line x1="620" y1="624" x2="871.0" y2="624" stroke="black"/>
+<text x="626.0" y="638.0">+ name() : String</text>
+<text x="626.0" y="652.0">+ sort(g : Digraph) : SortResult</text>
+<text x="626.0" y="666.0" text-decoration="underline">- toArray(items, sizeHint) : int[]</text>
+<rect x="900" y="580" width="376.4" height="108.0" fill="#eefaf0" stroke="black"/>
+<text x="1088.2" y="594.0" text-anchor="middle">&lt;&lt;own core algorithm&gt;&gt;</text>
+<text x="1088.2" y="608.0" text-anchor="middle" font-weight="bold">KahnTopologicalSorter</text>
+<text x="1272.4" y="591" text-anchor="end" font-size="8" fill="#666">algorithms</text>
+<line x1="900" y1="616" x2="1276.4" y2="616" stroke="black"/>
+<line x1="900" y1="638" x2="1276.4" y2="638" stroke="black"/>
+<text x="906.0" y="652.0">+ name() : String</text>
+<text x="906.0" y="666.0">+ sort(g : Digraph) : SortResult</text>
+<text x="906.0" y="680.0" text-decoration="underline">~ extractCycle(g : Digraph, indegree : int[]) : int[]</text>
+<rect x="1300" y="330" width="270.8" height="136.0" fill="#eefaf0" stroke="black"/>
+<text x="1435.4" y="344.0" text-anchor="middle" font-weight="bold">SortResult</text>
+<text x="1566.8" y="341" text-anchor="end" font-size="8" fill="#666">algorithms</text>
+<line x1="1300" y1="352" x2="1570.8" y2="352" stroke="black"/>
+<text x="1306.0" y="366.0">- order : int[]</text>
+<text x="1306.0" y="380.0">- cycle : int[]</text>
+<line x1="1300" y1="388" x2="1570.8" y2="388" stroke="black"/>
+<text x="1306.0" y="402.0" text-decoration="underline">+ ordered(order : int[]) : SortResult</text>
+<text x="1306.0" y="416.0" text-decoration="underline">+ cyclic(cycle : int[]) : SortResult</text>
+<text x="1306.0" y="430.0">+ hasOrder() : boolean</text>
+<text x="1306.0" y="444.0">+ order() : int[]</text>
+<text x="1306.0" y="458.0">+ cycle() : int[]</text>
+<rect x="620" y="760" width="409.4" height="94.0" fill="#eefaf0" stroke="black"/>
+<text x="824.7" y="774.0" text-anchor="middle">&lt;&lt;utility&gt;&gt;</text>
+<text x="824.7" y="788.0" text-anchor="middle" font-weight="bold">OrderValidator</text>
+<text x="1025.4" y="771" text-anchor="end" font-size="8" fill="#666">algorithms</text>
+<line x1="620" y1="796" x2="1029.4" y2="796" stroke="black"/>
+<line x1="620" y1="818" x2="1029.4" y2="818" stroke="black"/>
+<text x="626.0" y="832.0" text-decoration="underline">+ isTopologicalOrder(g : Digraph, order : int[]) : boolean</text>
+<text x="626.0" y="846.0" text-decoration="underline">+ isCycle(g : Digraph, cycle : int[]) : boolean</text>
+<rect x="1060" y="760" width="383.0" height="122.0" fill="#f5f0ff" stroke="black"/>
+<text x="1251.5" y="774.0" text-anchor="middle">&lt;&lt;utility&gt;&gt;</text>
+<text x="1251.5" y="788.0" text-anchor="middle" font-weight="bold">CurriculumGenerator</text>
+<text x="1439.0" y="771" text-anchor="end" font-size="8" fill="#666">tools</text>
+<line x1="1060" y1="796" x2="1443.0" y2="796" stroke="black"/>
+<line x1="1060" y1="818" x2="1443.0" y2="818" stroke="black"/>
+<text x="1066.0" y="832.0" text-decoration="underline">+ randomDag(V : int, E : int, seed : long) : Digraph</text>
+<text x="1066.0" y="846.0" text-decoration="underline">+ withCycle(dag : Digraph, seed : long) : Digraph</text>
+<text x="1066.0" y="860.0" text-decoration="underline">+ writeAsCurriculum(g : Digraph, path : String) : void</text>
+<text x="1066.0" y="874.0" text-decoration="underline">+ main(args : String[]) : void</text>
+<rect x="620" y="890" width="416.0" height="122.0" fill="#f5f0ff" stroke="black"/>
+<text x="828.0" y="904.0" text-anchor="middle">&lt;&lt;utility&gt;&gt;</text>
+<text x="828.0" y="918.0" text-anchor="middle" font-weight="bold">Benchmark</text>
+<text x="1032.0" y="901" text-anchor="end" font-size="8" fill="#666">tools</text>
+<line x1="620" y1="926" x2="1036.0" y2="926" stroke="black"/>
+<text x="626.0" y="940.0" text-decoration="underline">- SIZES : int[]</text>
+<text x="626.0" y="954.0" text-decoration="underline">- WARMUP : int = 3</text>
+<text x="626.0" y="968.0" text-decoration="underline">- RUNS : int = 7</text>
+<line x1="620" y1="976" x2="1036.0" y2="976" stroke="black"/>
+<text x="626.0" y="990.0" text-decoration="underline">+ main(args : String[]) : void</text>
+<text x="626.0" y="1004.0" text-decoration="underline">- medianMillis(s : TopologicalSorter, g : Digraph) : double</text>
+<rect x="1100" y="910" width="224.6" height="80.0" fill="#f5f0ff" stroke="black"/>
+<text x="1212.3" y="924.0" text-anchor="middle">&lt;&lt;utility&gt;&gt;</text>
+<text x="1212.3" y="938.0" text-anchor="middle" font-weight="bold">StackDepthCheck</text>
+<text x="1320.6" y="921" text-anchor="end" font-size="8" fill="#666">tools</text>
+<line x1="1100" y1="946" x2="1324.6" y2="946" stroke="black"/>
+<line x1="1100" y1="968" x2="1324.6" y2="968" stroke="black"/>
+<text x="1106.0" y="982.0" text-decoration="underline">+ main(args : String[]) : void</text>
+<rect x="1300" y="20" width="277.4" height="108.0" fill="#eeeeee" stroke="black"/>
+<text x="1438.7" y="34.0" text-anchor="middle">&lt;&lt;external library: algs4.jar&gt;&gt;</text>
+<text x="1438.7" y="48.0" text-anchor="middle" font-weight="bold">algs4 library</text>
+<text x="1573.4" y="31" text-anchor="end" font-size="8" fill="#666">algs4</text>
+<line x1="1300" y1="56" x2="1577.4" y2="56" stroke="black"/>
+<text x="1306.0" y="70.0">Digraph, DirectedCycle, DepthFirstOrder</text>
+<text x="1306.0" y="84.0">ST, SET, SeparateChainingHashST</text>
+<text x="1306.0" y="98.0">MinPQ, Queue, In, Out</text>
+<line x1="1300" y1="106" x2="1577.4" y2="106" stroke="black"/>
+<text x="1306.0" y="120.0">(used, not modified)</text>
+<rect x="20" y="830" width="520" height="150" fill="white" stroke="#999"/>
+<text x="30" y="848">Legend:  + public   - private   # protected   ~ package</text>
+<text x="30" y="863">underlined = static     italic = abstract</text>
+<text x="30" y="878">solid line + hollow triangle = inheritance (generalization)</text>
+<text x="30" y="893">dashed line + hollow triangle = interface realization</text>
+<text x="30" y="908">filled diamond = composition    hollow diamond = aggregation</text>
+<text x="30" y="923">solid arrow = association    dashed arrow = dependency</text>
+<text x="30" y="938">red = multiplicity    blue italic = role / meaning</text>
+<text x="30" y="953">colors: model/graph blue, algorithms green, app/io orange, tools violet</text>
+<text x="30" y="968">CoursePlannerApp also uses IO, Eligibility, SemesterPlanner (omitted)</text>
+<text x="20" y="1042" font-size="13" font-weight="bold">Course Planner - UML Class Diagram (Talha Genc 1008664, Data Structures Term Project 2026/2027)</text>
+</svg></div>
+<div class="cap">Figure 1 &ndash; UML class diagram (also provided as <code>docs/UML_Diagram.pdf</code>; editable source <code>docs/UML_Diagram.drawio</code>).</div>
+
+<h2>5. Selected algorithms and data structures</h2>
+<p>Library code from algs4 and the student's own code are clearly separated below, as required by the project document.</p>
+<table class=""><tr><th>Class / algorithm</th><th>Source</th><th>Role in the project</th></tr><tr><td><code>Digraph</code></td><td>algs4</td><td>Courses as vertices, prerequisite relations as directed edges p &rarr; c.</td></tr><tr><td><code>DirectedCycle</code></td><td>algs4</td><td>DFS with an &ldquo;on stack&rdquo; marker; finds circular prerequisites for the DFS approach.</td></tr><tr><td><code>DepthFirstOrder</code></td><td>algs4</td><td>Reverse postorder = the DFS-based topological order (approach 1).</td></tr><tr><td><code>Topological</code></td><td>algs4 (studied)</td><td>Same combination as approach 1; the project calls the two parts directly so that the cycle can be reported.</td></tr><tr><td><code>SeparateChainingHashST</code></td><td>algs4</td><td>The hash symbol table (&ldquo;HashST&rdquo;): course code &rarr; vertex index, O(1) average.</td></tr><tr><td><code>ST</code> (red-black BST)</td><td>algs4</td><td>Courses and prerequisite sets by code; ordered, so lists are alphabetical; O(log V).</td></tr><tr><td><code>SET</code></td><td>algs4</td><td>Prerequisites of a course; completed courses in the eligibility check.</td></tr><tr><td><code>MinPQ</code></td><td>algs4</td><td>Available courses in the semester planner (lowest code first).</td></tr><tr><td><code>Queue</code>, <code>In</code>, <code>Out</code></td><td>algs4</td><td>Result lists; reading and writing data files.</td></tr><tr><td><b>Kahn's algorithm</b> + cycle extraction</td><td><b>own</b></td><td>Approach 2: in-degree counting with an own array-based FIFO queue; extracts a concrete cycle when no order exists.</td></tr><tr><td>Semester planner</td><td>own</td><td>Level-by-level variant of Kahn with a per-semester limit.</td></tr><tr><td>Eligibility check, order/cycle validator, DAG generator</td><td>own</td><td>Feature logic, independent verification, test data.</td></tr></table>
+
+<h2>6. Implementation details</h2>
+<h3>6.1 Independently implemented core algorithm: Kahn's algorithm</h3>
+<p>A course with in-degree 0 has no unfinished prerequisites and can be taken now. The algorithm repeatedly takes such a
+course, outputs it and &ldquo;removes&rdquo; its outgoing edges by decrementing the in-degree of each successor; a successor whose
+in-degree reaches 0 becomes available. Every vertex enters the queue at most once, so a plain <code>int[V]</code> with a head and a
+tail index is a complete FIFO queue with no resizing and no boxing; the queue array itself ends up holding the order.</p>
+<pre>    public SortResult sort(Digraph g) {
+        int n = g.V();
+
+        // step 1: in-degrees
+        int[] indegree = new int[n];
+        for (int v = 0; v &lt; n; v++) {
+            for (int w : g.adj(v)) {
+                indegree[w]++;
+            }
+        }
+
+        // step 2: own array-based FIFO queue. Every vertex is enqueued at most once,
+        // so an array of size V with a head and a tail index is enough (no resizing).
+        int[] queue = new int[n];
+        int head = 0;
+        int tail = 0;
+        for (int v = 0; v &lt; n; v++) {
+            if (indegree[v] == 0) {
+                queue[tail++] = v;
+            }
+        }
+
+        // step 3: the dequeue order is the topological order
+        while (head &lt; tail) {
+            int v = queue[head++];
+            for (int w : g.adj(v)) {
+                indegree[w]--;
+                if (indegree[w] == 0) {
+                    queue[tail++] = w;
+                }
+            }
+        }
+
+        if (tail == n) {
+            return SortResult.ordered(queue);      // queue[0..n-1] holds the order
+        }
+        // step 4: some vertices still have indegree &gt; 0 -&gt; there is a cycle
+        return SortResult.cyclic(extractCycle(g, indegree));
+    }</pre>
+<p><b>Cycle extraction (own).</b> If fewer than V vertices were output, the vertices left with in-degree &gt; 0 contain a cycle. Every
+such vertex has an incoming edge from another remaining vertex (edges from output vertices were already subtracted). The method
+<code>extractCycle</code> stores one such predecessor per remaining vertex, then walks backwards from any remaining vertex. In a finite
+graph the walk must revisit a vertex; the part between the two visits, reversed, is a directed cycle. This takes O(V + E) and gives
+the user concrete course names, not just &ldquo;there is a cycle&rdquo;.</p>
+<h3>6.2 DFS-based approach (library)</h3>
+<p><code>DfsTopologicalSorter</code> first runs <code>DirectedCycle</code>; if a back edge to a vertex on the current DFS path is found, that
+path is the cycle. Otherwise <code>DepthFirstOrder.reversePost()</code> is returned: a vertex finishes only after all vertices reachable
+from it, so in reverse postorder each edge points forward.</p>
+<h3>6.3 Other components</h3>
+<ul>
+<li><b>Curriculum.</b> <code>ST&lt;String, Course&gt;</code> and <code>ST&lt;String, SET&lt;String&gt;&gt;</code> (course &rarr; its prerequisites). Codes are
+normalised (trimmed, upper case), so <code>ce201</code> and <code>CE201</code> are the same course. Adding a prerequisite rejects unknown codes,
+self-prerequisites and duplicates; cycles are allowed on purpose, because finding them is a feature. Removing a course also deletes
+every relationship it takes part in.</li>
+<li><b>Eligibility.</b> A course is eligible if it is not completed and all its direct prerequisites are completed. Completed courses
+that are missing one of their own prerequisites (e.g. a transfer student) are listed as a warning.</li>
+<li><b>Semester planner.</b> Kahn's algorithm by levels: up to <i>k</i> available courses (MinPQ order) form a semester, and the courses
+they unlock become available only in the <i>next</i> semester, so a course and its prerequisite are never in the same semester.</li>
+<li><b>File format.</b> <code>COURSE;code;name;ECTS</code> and <code>PREREQ;course;prerequisite</code>; errors name the line number.</li>
+</ul>
+<h3>6.4 Example output</h3>
+<pre>Course: Direct prerequisites of CE202 Algorithms:
+  CE201
+  MATH111
+
+You can take now (6):
+  CE102   Object-Oriented Programming                 6 ECTS
+  CE203   Digital Logic Design                        6 ECTS
+  ENG102  Academic English II                         4 ECTS
+  MATH102 Calculus II                                 6 ECTS
+  MATH201 Linear Algebra                              6 ECTS
+  PHYS102 Physics II                                  6 ECTS
+
+Semester  1 (28 ECTS): CE101 ENG101 MATH101 MATH111 PHYS101
+Semester  2 (34 ECTS): CE102 CE203 ENG102 MATH102 MATH201 PHYS102
+Semester  3 (24 ECTS): CE201 CE204 CE306 MATH202
+Semester  4 (30 ECTS): CE202 CE205 CE301 CE305 CE307
+Semester  5 (38 ECTS): CE302 CE303 CE304 CE401 CE406 CE490
+Semester  6 (40 ECTS): CE402 CE403 CE404 CE405 CE407 CE491</pre>
+
+<h2>7. Algorithm comparison and complexity analysis</h2>
+<h3>7.1 Required comparison: DFS-based vs. queue-based topological sorting</h3>
+<table class=""><tr><th></th><th>DFS-based (algs4)</th><th>Kahn / queue-based (own)</th></tr><tr><td>Principle</td><td>Reverse postorder of a depth-first search</td><td>Repeatedly remove a vertex with in-degree 0</td></tr><tr><td>Time</td><td>O(V + E) &times; 2 passes (DirectedCycle, then DepthFirstOrder)</td><td>O(V + E), one pass (+ O(V + E) only if there is a cycle)</td></tr><tr><td>Extra space</td><td>O(V): marked[], onStack[], edgeTo[], pre/post queues and a Stack of boxed Integers; recursion stack up to O(V)</td><td>O(V): indegree[], queue[] (primitive int arrays); no recursion</td></tr><tr><td>Cycle detection</td><td>Back edge to a vertex on the current path; can stop at the first cycle</td><td>Fewer than V vertices output; whole graph processed first</td></tr><tr><td>Shape of the order</td><td>Finishes deep chains first (one prerequisite chain after another)</td><td>Level by level: all first-semester courses first</td></tr><tr><td>Recursion depth</td><td>Equals the longest DFS path; a 10,000-course chain overflows the default stack (section 9.3)</td><td>None (iterative)</td></tr></table>
+<p>Both algorithms produce <b>valid but usually different</b> orders, because a DAG generally has many topological orders. On the sample
+curriculum (menu option 13):</p>
+<pre>DFS (algs4 DepthFirstOrder)     0.416 ms
+  PHYS101 MATH111 MATH101 MATH102 MATH202 MATH201 PHYS102 ENG101 ENG102 CE203 CE204 CE307 CE101 CE102 CE201 CE202 CE303 CE401 CE402 CE403 CE406 CE205 CE301 CE302 CE404 CE405 CE304 CE305 CE407 CE490 CE491 CE306
+Kahn (own, queue-based)         0.018 ms
+  CE101 ENG101 MATH101 MATH111 PHYS101 CE102 ENG102 MATH201 MATH102 CE203 PHYS102 CE201 CE306 MATH202 CE204 CE305 CE205 CE202 CE307 CE301 CE304 CE490 CE406 CE401 CE303 CE302 CE407 CE491 CE402 CE403 CE405 CE404</pre>
+<p>The DFS order starts with <code>PHYS101 MATH111 MATH101 MATH102 MATH202 &hellip;</code> &mdash; it follows chains down to the
+last course of each chain. Kahn's order starts with the five courses that have no prerequisites, which is how a student actually
+plans, and is the reason the semester planner is built on Kahn's idea. Both were verified with <code>OrderValidator</code>.</p>
+<p>Both approaches also found the planted mistake in <code>curriculum_with_cycle.txt</code>; each names the same three courses, starting
+from a different vertex:</p>
+<pre>DFS (algs4 DirectedCycle) found:
+  No valid order exists. Circular prerequisites: CE202 -&gt; CE102 -&gt; CE201 -&gt; CE202
+  (A -&gt; B means A must be passed before B.)
+Kahn (remaining in-degree &gt; 0) found:
+  No valid order exists. Circular prerequisites: CE201 -&gt; CE202 -&gt; CE102 -&gt; CE201
+  (A -&gt; B means A must be passed before B.)</pre>
+<h3>7.2 Complexity of all operations</h3>
+<table class=""><tr><th>Operation</th><th>Time</th><th>Space</th><th>Reason</th></tr><tr><td>Add course</td><td>O(log V)</td><td>O(1)</td><td>two red-black BST insertions</td></tr><tr><td>Remove course</td><td>O(V log V)</td><td>O(1)</td><td>its relations must be removed from every other course's SET</td></tr><tr><td>Add / remove prerequisite</td><td>O(log V)</td><td>O(1)</td><td>ST lookup + SET insert/delete</td></tr><tr><td>Direct prerequisites</td><td>O(log V + d)</td><td>O(1)</td><td>ST lookup, d = number of prerequisites</td></tr><tr><td>Courses that require a course</td><td>O(V log V)</td><td>O(V)</td><td>scan all prerequisite sets (graph is stored as incoming lists)</td></tr><tr><td>Build Digraph</td><td>O(V + E)</td><td>O(V + E)</td><td>one hash-ST put per vertex, one addEdge per relation</td></tr><tr><td>Topological order (either)</td><td>O(V + E)</td><td>O(V)</td><td>each vertex and edge processed a constant number of times</td></tr><tr><td>Cycle detection (either)</td><td>O(V + E)</td><td>O(V)</td><td>as above</td></tr><tr><td>Eligibility check</td><td>O((V + E) log V)</td><td>O(V)</td><td>for every course, SET lookups of its prerequisites</td></tr><tr><td>Semester plan</td><td>O((V + E) log V)</td><td>O(V)</td><td>Kahn with a MinPQ instead of a FIFO queue</td></tr><tr><td>Load file</td><td>O(L + (V + E) log V)</td><td>O(V + E)</td><td>L = number of lines</td></tr></table>
+
+<h2>8. Testing methodology and results</h2>
+<p><b>Method.</b> <code>test/planner/PlannerTests.java</code> is a self-contained test suite (only algs4 is needed, no JUnit). Each test
+checks expected values and prints PASS or FAIL; the exit code is the number of failures. Results are not just compared with
+fixed expected orders: every order produced by either algorithm is checked by the independent <code>OrderValidator</code> (permutation
+of all vertices, every edge forward), and every reported cycle is checked edge by edge. This lets the tests also run on large random
+graphs where the correct order is not known in advance. Covered: normal operations, edge cases (empty curriculum, unconnected
+courses, self-loops, duplicates, unknown codes, missing file, invalid credits/codes), cycle detection, eligibility, removal,
+save/load round trip, semester-plan constraints and random graphs from 10 to 50,000 courses.</p>
+<table class=""><tr><th>Test</th><th>What is tested</th><th>Result</th><th>ms</th></tr><tr><td>T01</td><td>sample curriculum loads with 32 courses / 45 prerequisites</td><td><b style="color:#137333">PASS</b></td><td>24.8</td></tr><tr><td>T02</td><td>both algorithms give a valid order of the sample curriculum</td><td><b style="color:#137333">PASS</b></td><td>7.7</td></tr><tr><td>T03</td><td>a prerequisite always comes before its course (CE101 &lt; CE102 &lt; CE201 &lt; CE202)</td><td><b style="color:#137333">PASS</b></td><td>7.8</td></tr><tr><td>T04</td><td>cycle in data file is detected and reported by both algorithms</td><td><b style="color:#137333">PASS</b></td><td>5.9</td></tr><tr><td>T05</td><td>self-prerequisite is rejected</td><td><b style="color:#137333">PASS</b></td><td>0.8</td></tr><tr><td>T06</td><td>duplicate prerequisite and duplicate course are rejected</td><td><b style="color:#137333">PASS</b></td><td>0.6</td></tr><tr><td>T07</td><td>unknown course codes are rejected with a clear message</td><td><b style="color:#137333">PASS</b></td><td>2.6</td></tr><tr><td>T08</td><td>empty curriculum: empty order, no crash</td><td><b style="color:#137333">PASS</b></td><td>0.0</td></tr><tr><td>T09</td><td>disconnected courses (no prerequisites at all) are all ordered</td><td><b style="color:#137333">PASS</b></td><td>1.1</td></tr><tr><td>T10</td><td>eligibility: new student / after year 1 / with unknown code</td><td><b style="color:#137333">PASS</b></td><td>3.0</td></tr><tr><td>T11</td><td>removing a course also removes its prerequisite edges</td><td><b style="color:#137333">PASS</b></td><td>1.7</td></tr><tr><td>T12</td><td>semester plan respects prerequisites and the per-semester limit</td><td><b style="color:#137333">PASS</b></td><td>4.6</td></tr><tr><td>T13</td><td>save + load gives the same curriculum</td><td><b style="color:#137333">PASS</b></td><td>7.3</td></tr><tr><td>T14</td><td>random DAGs (V = 10 .. 50 000): both orders valid</td><td><b style="color:#137333">PASS</b></td><td>91.6</td></tr><tr><td>T15</td><td>random graphs with an added cycle: both report a real cycle</td><td><b style="color:#137333">PASS</b></td><td>6.7</td></tr><tr><td>T16</td><td>single course depending on itself in a raw Digraph (self-loop)</td><td><b style="color:#137333">PASS</b></td><td>0.0</td></tr></table>
+<p><b>16 of 16 tests passed.</b> (Run: <code>java -cp "lib/algs4.jar;out" planner.PlannerTests</code>; full output in
+<code>results/test_results.txt</code>.)</p>
+<p><b>Error handling in the running program</b> (console output; complete session in <code>results/sample_session.txt</code>):</p>
+<pre>ECTS credits (1-30): Please enter a whole number.
+ECTS credits (1-30): Added: CE499   Capstone Extra                              7 ECTS
+Error: Unknown course code: XYZ
+Error: A course cannot be its own prerequisite: CE201
+...
+Warning: this creates circular prerequisites (see option 9).
+DFS (algs4 DirectedCycle) found:
+  No valid order exists. Circular prerequisites: CE491 -&gt; CE101 -&gt; CE102 -&gt; CE305 -&gt; CE490 -&gt; CE491
+  (A -&gt; B means A must be passed before B.)
+Kahn (remaining in-degree &gt; 0) found:
+  No valid order exists. Circular prerequisites: CE102 -&gt; CE201 -&gt; CE305 -&gt; CE490 -&gt; CE491 -&gt; CE101 -&gt; CE102
+  (A -&gt; B means A must be passed before B.)</pre>
+<p>During testing, three test expectations were wrong at first (not the program): the planted cycle in the first version of the cycle
+file also created a shorter two-course cycle, CE306 also needs MATH201, and an <code>int</code> overflow occurred in the test's own edge
+limit for V = 50,000. All three were fixed in the tests and the data file; the result above is the final run.</p>
+
+<h2>9. Performance evaluation</h2>
+<p><b>Setup.</b> AMD Ryzen 5 5600X (6 cores), 16 GB RAM, Windows 11, Java 17.0.12 (HotSpot), <code>-Xmx3g</code>. Random DAGs with
+E = 3V from <code>CurriculumGenerator</code> (fixed seeds, so the runs are reproducible); both algorithms receive the same graph. For
+each size: 3 warm-up runs (JIT compilation), then 7 timed runs with <code>System.nanoTime()</code>; the <b>median</b> is reported. Each
+result is validated, so a wrong answer would stop the benchmark. Program: <code>planner.tools.Benchmark</code>; raw data in
+<code>results/benchmark.csv</code>.</p>
+<h3>9.1 Acyclic graphs (complete topological order)</h3>
+<table class="num"><tr><th>V</th><th>E</th><th>DFS (ms)</th><th>Kahn (ms)</th><th>DFS / Kahn</th></tr><tr><td>1,000</td><td>3,000</td><td>0.352</td><td>0.452</td><td>0.78</td></tr><tr><td>2,000</td><td>6,000</td><td>0.602</td><td>0.232</td><td>2.59</td></tr><tr><td>4,000</td><td>12,000</td><td>1.152</td><td>0.452</td><td>2.55</td></tr><tr><td>8,000</td><td>24,000</td><td>1.014</td><td>0.497</td><td>2.04</td></tr><tr><td>16,000</td><td>48,000</td><td>2.237</td><td>0.737</td><td>3.04</td></tr><tr><td>32,000</td><td>96,000</td><td>4.562</td><td>3.073</td><td>1.49</td></tr><tr><td>64,000</td><td>192,000</td><td>13.532</td><td>3.572</td><td>3.79</td></tr><tr><td>128,000</td><td>384,000</td><td>21.420</td><td>10.444</td><td>2.05</td></tr><tr><td>256,000</td><td>768,000</td><td>83.363</td><td>43.093</td><td>1.93</td></tr><tr><td>512,000</td><td>1,536,000</td><td>206.134</td><td>110.016</td><td>1.87</td></tr></table>
+<div class="fig"><svg width="640" height="300" viewBox="0 0 640 300" font-family="Segoe UI, Arial" font-size="11"><text x="64" y="18" font-weight="600" font-size="12.5">Figure 2 - Time to compute a topological order (median of 7 runs)</text><line x1="64" y1="254.0" x2="490" y2="254.0" stroke="#e5e5e5"/><text x="58" y="258.0" text-anchor="end" fill="#555">0.1</text><line x1="64" y1="198.0" x2="490" y2="198.0" stroke="#e5e5e5"/><text x="58" y="202.0" text-anchor="end" fill="#555">1</text><line x1="64" y1="142.0" x2="490" y2="142.0" stroke="#e5e5e5"/><text x="58" y="146.0" text-anchor="end" fill="#555">10</text><line x1="64" y1="86.0" x2="490" y2="86.0" stroke="#e5e5e5"/><text x="58" y="90.0" text-anchor="end" fill="#555">100</text><line x1="64" y1="30.0" x2="490" y2="30.0" stroke="#e5e5e5"/><text x="58" y="34.0" text-anchor="end" fill="#555">1000</text><line x1="64.0" y1="254" x2="64.0" y2="258" stroke="#888"/><text x="64.0" y="270" text-anchor="middle" fill="#555">1k</text><line x1="111.3" y1="254" x2="111.3" y2="258" stroke="#888"/><text x="111.3" y="270" text-anchor="middle" fill="#555">2k</text><line x1="158.7" y1="254" x2="158.7" y2="258" stroke="#888"/><text x="158.7" y="270" text-anchor="middle" fill="#555">4k</text><line x1="206.0" y1="254" x2="206.0" y2="258" stroke="#888"/><text x="206.0" y="270" text-anchor="middle" fill="#555">8k</text><line x1="253.3" y1="254" x2="253.3" y2="258" stroke="#888"/><text x="253.3" y="270" text-anchor="middle" fill="#555">16k</text><line x1="300.7" y1="254" x2="300.7" y2="258" stroke="#888"/><text x="300.7" y="270" text-anchor="middle" fill="#555">32k</text><line x1="348.0" y1="254" x2="348.0" y2="258" stroke="#888"/><text x="348.0" y="270" text-anchor="middle" fill="#555">64k</text><line x1="395.3" y1="254" x2="395.3" y2="258" stroke="#888"/><text x="395.3" y="270" text-anchor="middle" fill="#555">128k</text><line x1="442.7" y1="254" x2="442.7" y2="258" stroke="#888"/><text x="442.7" y="270" text-anchor="middle" fill="#555">256k</text><line x1="490.0" y1="254" x2="490.0" y2="258" stroke="#888"/><text x="490.0" y="270" text-anchor="middle" fill="#555">512k</text><line x1="64" y1="254" x2="490" y2="254" stroke="#888"/><text x="277.0" y="292" text-anchor="middle" fill="#333">number of courses V (E = 3V), log scale</text><text x="14" y="142.0" transform="rotate(-90 14 142.0)" text-anchor="middle" fill="#333">time (ms), log scale</text><polyline points="64.0,223.4 111.3,210.3 158.7,194.6 206.0,197.7 253.3,178.4 300.7,161.1 348.0,134.6 395.3,123.5 442.7,90.4 490.0,68.4" fill="none" stroke="#c0392b" stroke-width="2"/><circle cx="64.0" cy="223.4" r="3" fill="#c0392b"/><circle cx="111.3" cy="210.3" r="3" fill="#c0392b"/><circle cx="158.7" cy="194.6" r="3" fill="#c0392b"/><circle cx="206.0" cy="197.7" r="3" fill="#c0392b"/><circle cx="253.3" cy="178.4" r="3" fill="#c0392b"/><circle cx="300.7" cy="161.1" r="3" fill="#c0392b"/><circle cx="348.0" cy="134.6" r="3" fill="#c0392b"/><circle cx="395.3" cy="123.5" r="3" fill="#c0392b"/><circle cx="442.7" cy="90.4" r="3" fill="#c0392b"/><circle cx="490.0" cy="68.4" r="3" fill="#c0392b"/><text x="498.0" y="72.4" fill="#c0392b" font-weight="600">DFS (algs4)</text><polyline points="64.0,217.3 111.3,233.5 158.7,217.3 206.0,215.0 253.3,205.4 300.7,170.7 348.0,167.0 395.3,140.9 442.7,106.5 490.0,83.7" fill="none" stroke="#1f5fbf" stroke-width="2"/><circle cx="64.0" cy="217.3" r="3" fill="#1f5fbf"/><circle cx="111.3" cy="233.5" r="3" fill="#1f5fbf"/><circle cx="158.7" cy="217.3" r="3" fill="#1f5fbf"/><circle cx="206.0" cy="215.0" r="3" fill="#1f5fbf"/><circle cx="253.3" cy="205.4" r="3" fill="#1f5fbf"/><circle cx="300.7" cy="170.7" r="3" fill="#1f5fbf"/><circle cx="348.0" cy="167.0" r="3" fill="#1f5fbf"/><circle cx="395.3" cy="140.9" r="3" fill="#1f5fbf"/><circle cx="442.7" cy="106.5" r="3" fill="#1f5fbf"/><circle cx="490.0" cy="83.7" r="3" fill="#1f5fbf"/><text x="498.0" y="87.7" fill="#1f5fbf" font-weight="600">Kahn (own)</text></svg></div>
+<p><b>Interpretation.</b> On a log-log scale both lines have slope &asymp; 1: doubling V (and E) roughly doubles the time, which confirms
+the linear O(V + E) behaviour. Small irregularities (e.g. at 32k and 256k) come from CPU caches and garbage collection; the
+graph's memory no longer fits in the cache as it grows, so the last steps are slightly worse than linear for both. Kahn is
+consistently about <b>2&times; faster</b> (ratio 1.5&ndash;3.8 above 1,000 vertices). This matches the analysis in section 7: the DFS
+approach traverses the graph twice (<code>DirectedCycle</code> and <code>DepthFirstOrder</code>), uses recursion, and builds its result as
+queues/stacks of boxed <code>Integer</code> objects, while Kahn does one pass over primitive <code>int</code> arrays. The constant factor, not
+the asymptotic class, makes the difference. At V = 1,000 the times are below 0.5 ms and dominated by noise.</p>
+<h3>9.2 Graphs with a cycle (cycle detection)</h3>
+<table class="num"><tr><th>V</th><th>E</th><th>DFS (ms)</th><th>Kahn (ms)</th></tr><tr><td>1,000</td><td>3,001</td><td>0.056</td><td>0.066</td></tr><tr><td>2,000</td><td>6,001</td><td>0.013</td><td>0.132</td></tr><tr><td>4,000</td><td>12,001</td><td>0.021</td><td>0.276</td></tr><tr><td>8,000</td><td>24,001</td><td>0.185</td><td>0.615</td></tr><tr><td>16,000</td><td>48,001</td><td>0.249</td><td>1.252</td></tr><tr><td>32,000</td><td>96,001</td><td>0.161</td><td>6.930</td></tr><tr><td>64,000</td><td>192,001</td><td>0.282</td><td>5.206</td></tr><tr><td>128,000</td><td>384,001</td><td>3.260</td><td>42.084</td></tr><tr><td>256,000</td><td>768,001</td><td>8.522</td><td>64.267</td></tr><tr><td>512,000</td><td>1,536,001</td><td>1.526</td><td>138.661</td></tr></table>
+<div class="fig"><svg width="640" height="300" viewBox="0 0 640 300" font-family="Segoe UI, Arial" font-size="11"><text x="64" y="18" font-weight="600" font-size="12.5">Figure 3 - Time to report a cycle (DAG + one back edge)</text><line x1="64" y1="254.0" x2="490" y2="254.0" stroke="#e5e5e5"/><text x="58" y="258.0" text-anchor="end" fill="#555">0.01</text><line x1="64" y1="209.2" x2="490" y2="209.2" stroke="#e5e5e5"/><text x="58" y="213.2" text-anchor="end" fill="#555">0.1</text><line x1="64" y1="164.4" x2="490" y2="164.4" stroke="#e5e5e5"/><text x="58" y="168.4" text-anchor="end" fill="#555">1</text><line x1="64" y1="119.6" x2="490" y2="119.6" stroke="#e5e5e5"/><text x="58" y="123.6" text-anchor="end" fill="#555">10</text><line x1="64" y1="74.8" x2="490" y2="74.8" stroke="#e5e5e5"/><text x="58" y="78.8" text-anchor="end" fill="#555">100</text><line x1="64" y1="30.0" x2="490" y2="30.0" stroke="#e5e5e5"/><text x="58" y="34.0" text-anchor="end" fill="#555">1000</text><line x1="64.0" y1="254" x2="64.0" y2="258" stroke="#888"/><text x="64.0" y="270" text-anchor="middle" fill="#555">1k</text><line x1="111.3" y1="254" x2="111.3" y2="258" stroke="#888"/><text x="111.3" y="270" text-anchor="middle" fill="#555">2k</text><line x1="158.7" y1="254" x2="158.7" y2="258" stroke="#888"/><text x="158.7" y="270" text-anchor="middle" fill="#555">4k</text><line x1="206.0" y1="254" x2="206.0" y2="258" stroke="#888"/><text x="206.0" y="270" text-anchor="middle" fill="#555">8k</text><line x1="253.3" y1="254" x2="253.3" y2="258" stroke="#888"/><text x="253.3" y="270" text-anchor="middle" fill="#555">16k</text><line x1="300.7" y1="254" x2="300.7" y2="258" stroke="#888"/><text x="300.7" y="270" text-anchor="middle" fill="#555">32k</text><line x1="348.0" y1="254" x2="348.0" y2="258" stroke="#888"/><text x="348.0" y="270" text-anchor="middle" fill="#555">64k</text><line x1="395.3" y1="254" x2="395.3" y2="258" stroke="#888"/><text x="395.3" y="270" text-anchor="middle" fill="#555">128k</text><line x1="442.7" y1="254" x2="442.7" y2="258" stroke="#888"/><text x="442.7" y="270" text-anchor="middle" fill="#555">256k</text><line x1="490.0" y1="254" x2="490.0" y2="258" stroke="#888"/><text x="490.0" y="270" text-anchor="middle" fill="#555">512k</text><line x1="64" y1="254" x2="490" y2="254" stroke="#888"/><text x="277.0" y="292" text-anchor="middle" fill="#333">number of courses V (E = 3V), log scale</text><text x="14" y="142.0" transform="rotate(-90 14 142.0)" text-anchor="middle" fill="#333">time (ms), log scale</text><polyline points="64.0,220.5 111.3,248.6 158.7,239.8 206.0,197.3 253.3,191.5 300.7,199.9 348.0,189.0 395.3,141.4 442.7,122.7 490.0,156.2" fill="none" stroke="#c0392b" stroke-width="2"/><circle cx="64.0" cy="220.5" r="3" fill="#c0392b"/><circle cx="111.3" cy="248.6" r="3" fill="#c0392b"/><circle cx="158.7" cy="239.8" r="3" fill="#c0392b"/><circle cx="206.0" cy="197.3" r="3" fill="#c0392b"/><circle cx="253.3" cy="191.5" r="3" fill="#c0392b"/><circle cx="300.7" cy="199.9" r="3" fill="#c0392b"/><circle cx="348.0" cy="189.0" r="3" fill="#c0392b"/><circle cx="395.3" cy="141.4" r="3" fill="#c0392b"/><circle cx="442.7" cy="122.7" r="3" fill="#c0392b"/><circle cx="490.0" cy="156.2" r="3" fill="#c0392b"/><text x="498.0" y="160.2" fill="#c0392b" font-weight="600">DFS (algs4)</text><polyline points="64.0,217.2 111.3,203.8 158.7,189.5 206.0,173.9 253.3,160.0 300.7,126.7 348.0,132.3 395.3,91.6 442.7,83.4 490.0,68.4" fill="none" stroke="#1f5fbf" stroke-width="2"/><circle cx="64.0" cy="217.2" r="3" fill="#1f5fbf"/><circle cx="111.3" cy="203.8" r="3" fill="#1f5fbf"/><circle cx="158.7" cy="189.5" r="3" fill="#1f5fbf"/><circle cx="206.0" cy="173.9" r="3" fill="#1f5fbf"/><circle cx="253.3" cy="160.0" r="3" fill="#1f5fbf"/><circle cx="300.7" cy="126.7" r="3" fill="#1f5fbf"/><circle cx="348.0" cy="132.3" r="3" fill="#1f5fbf"/><circle cx="395.3" cy="91.6" r="3" fill="#1f5fbf"/><circle cx="442.7" cy="83.4" r="3" fill="#1f5fbf"/><circle cx="490.0" cy="68.4" r="3" fill="#1f5fbf"/><text x="498.0" y="72.4" fill="#1f5fbf" font-weight="600">Kahn (own)</text></svg></div>
+<p>Here the picture is reversed: DFS is up to two orders of magnitude faster and its time does not grow smoothly with V. DFS stops as
+soon as it meets the first back edge, so its time depends on <i>where</i> the cycle is relative to the start vertices of the search,
+not on the graph size. Kahn can only conclude that there is a cycle after processing every vertex that is <i>not</i> blocked by it,
+and then extracts the cycle, so it always pays O(V + E). For a planner that mostly works on valid curricula Kahn is the better
+default; for a pure &ldquo;is this data consistent?&rdquo; check on huge data, DFS is better.</p>
+<h3>9.3 Recursion depth experiment</h3>
+<p>The algs4 DFS classes are recursive. <code>planner.tools.StackDepthCheck</code> ran both algorithms with the default thread stack on
+random DAGs and on the worst case for DFS, a single chain of prerequisites (recursion depth = V):</p>
+<table class="num"><tr><th>Graph</th><th>V</th><th>DFS (algs4)</th><th>Kahn (own)</th></tr><tr><td>random DAG, E = 3V</td><td>64,000</td><td>ok</td><td>ok</td></tr><tr><td>random DAG, E = 3V</td><td>128,000</td><td>ok</td><td>ok</td></tr><tr><td>random DAG, E = 3V</td><td>256,000</td><td>ok</td><td>ok</td></tr><tr><td>random DAG, E = 3V</td><td>512,000</td><td>ok</td><td>ok</td></tr><tr><td>chain 0&rarr;1&rarr;&hellip;&rarr;V&minus;1</td><td>5,000</td><td>ok</td><td>ok</td></tr><tr><td>chain 0&rarr;1&rarr;&hellip;&rarr;V&minus;1</td><td>10,000</td><td>StackOverflowError</td><td>ok</td></tr><tr><td>chain 0&rarr;1&rarr;&hellip;&rarr;V&minus;1</td><td>20,000</td><td>StackOverflowError</td><td>ok</td></tr><tr><td>chain 0&rarr;1&rarr;&hellip;&rarr;V&minus;1</td><td>100,000</td><td>StackOverflowError</td><td>ok</td></tr></table>
+<p>Random curricula are shallow and work with both. A chain of 10,000 courses already causes a <code>StackOverflowError</code> in the
+recursive DFS, while the iterative Kahn handles 100,000. Real curricula are far smaller, but the result shows a robustness
+advantage of the queue-based approach; the benchmark itself runs in a thread with a 1 GB stack to be safe.</p>
+
+<h2>10. Conclusion and possible improvements</h2>
+<p>The Course Planner implements all functional requirements of Project 4 with a clean separation between data, graph,
+algorithms and user interface. Both required approaches produce valid course orders and detect circular prerequisites,
+confirmed by 16 automated tests and independent validation on graphs with up to half a million courses. The experiments
+confirm the theoretical O(V + E) cost of both. In practice, the own Kahn implementation is about twice as fast on valid curricula,
+needs no recursion and produces a more natural &ldquo;semester-like&rdquo; order, while the DFS approach is much faster at
+<i>rejecting</i> inconsistent data because it can stop at the first cycle.</p>
+<p><b>Possible improvements:</b> report <i>all</i> circular groups at once with strongly connected components (algs4
+<code>KosarajuSharirSCC</code>); credit limits (ECTS) instead of a course count in the semester planner and course availability per
+term (fall/spring); co-requisites and &ldquo;one of&rdquo; prerequisites; an iterative DFS to remove the recursion limit; a reverse-edge
+index to answer &ldquo;which courses require X&rdquo; in O(d) instead of O(V log V); a graphical view of the dependency graph.</p>
+
+<h2>11. References</h2>
+<ol>
+<li>R. Sedgewick, K. Wayne. <i>Algorithms</i>, 4th Edition, Addison-Wesley, 2011 &mdash; section 4.2 Directed Graphs (DFS, cycle detection, topological sort).</li>
+<li>algs4 library and documentation: <a href="https://algs4.cs.princeton.edu/code/">https://algs4.cs.princeton.edu/code/</a> (classes Digraph, DirectedCycle, DepthFirstOrder, Topological, SeparateChainingHashST, ST, SET, MinPQ, Queue, In, Out).</li>
+<li>A. B. Kahn. &ldquo;Topological sorting of large networks.&rdquo; <i>Communications of the ACM</i> 5(11), 558&ndash;562, 1962.</li>
+<li>T. H. Cormen, C. E. Leiserson, R. L. Rivest, C. Stein. <i>Introduction to Algorithms</i>, 3rd ed., MIT Press, 2009 &mdash; section 22.4 Topological sort.</li>
+<li>Data Structures &ndash; Individual Term Project, Assignment Brief and Project Catalogue, 2026/2027.</li>
+</ol>
+<p style="font-size:9pt;color:#555">All source code in the repository is the student's own except the algs4 library (<code>lib/algs4.jar</code>), which is used
+unmodified. No other external code was used.</p>
+</body></html>

@@ -1,0 +1,147 @@
+Loaded data/curriculum.txt: 32 courses, 45 prerequisite relationships.
+
+=== Course Planner (32 courses, 45 prerequisites) ===
+ 1) List courses               2) Add course               3) Remove course
+ 4) Add prerequisite           5) Remove prerequisite
+ 6) Direct prerequisites of a course   7) Courses that require a course
+ 8) Valid course order         9) Detect circular prerequisites
+10) Eligibility check         11) Semester plan          12) Dependency list (adjacency)
+13) Compare DFS vs Kahn       14) Load file              15) Save file
+ 0) Exit
+Choose: Course: Direct prerequisites of CE202 Algorithms:
+  CE201
+  MATH111
+
+=== Course Planner (32 courses, 45 prerequisites) ===
+ 1) List courses               2) Add course               3) Remove course
+ 4) Add prerequisite           5) Remove prerequisite
+ 6) Direct prerequisites of a course   7) Courses that require a course
+ 8) Valid course order         9) Detect circular prerequisites
+10) Eligibility check         11) Semester plan          12) Dependency list (adjacency)
+13) Compare DFS vs Kahn       14) Load file              15) Save file
+ 0) Exit
+Choose: Completed courses (separated by commas or spaces, empty = none): You can take now (6):
+  CE102   Object-Oriented Programming                 6 ECTS
+  CE203   Digital Logic Design                        6 ECTS
+  ENG102  Academic English II                         4 ECTS
+  MATH102 Calculus II                                 6 ECTS
+  MATH201 Linear Algebra                              6 ECTS
+  PHYS102 Physics II                                  6 ECTS
+
+=== Course Planner (32 courses, 45 prerequisites) ===
+ 1) List courses               2) Add course               3) Remove course
+ 4) Add prerequisite           5) Remove prerequisite
+ 6) Direct prerequisites of a course   7) Courses that require a course
+ 8) Valid course order         9) Detect circular prerequisites
+10) Eligibility check         11) Semester plan          12) Dependency list (adjacency)
+13) Compare DFS vs Kahn       14) Load file              15) Save file
+ 0) Exit
+Choose: Maximum courses per semester (e.g. 5): Semester  1 (28 ECTS): CE101 ENG101 MATH101 MATH111 PHYS101
+Semester  2 (34 ECTS): CE102 CE203 ENG102 MATH102 MATH201 PHYS102
+Semester  3 (24 ECTS): CE201 CE204 CE306 MATH202
+Semester  4 (30 ECTS): CE202 CE205 CE301 CE305 CE307
+Semester  5 (38 ECTS): CE302 CE303 CE304 CE401 CE406 CE490
+Semester  6 (40 ECTS): CE402 CE403 CE404 CE405 CE407 CE491
+
+=== Course Planner (32 courses, 45 prerequisites) ===
+ 1) List courses               2) Add course               3) Remove course
+ 4) Add prerequisite           5) Remove prerequisite
+ 6) Direct prerequisites of a course   7) Courses that require a course
+ 8) Valid course order         9) Detect circular prerequisites
+10) Eligibility check         11) Semester plan          12) Dependency list (adjacency)
+13) Compare DFS vs Kahn       14) Load file              15) Save file
+ 0) Exit
+Choose: Course: Prerequisite of CE101: Added: CE491 -> CE101
+Warning: this creates circular prerequisites (see option 9).
+
+=== Course Planner (32 courses, 46 prerequisites) ===
+ 1) List courses               2) Add course               3) Remove course
+ 4) Add prerequisite           5) Remove prerequisite
+ 6) Direct prerequisites of a course   7) Courses that require a course
+ 8) Valid course order         9) Detect circular prerequisites
+10) Eligibility check         11) Semester plan          12) Dependency list (adjacency)
+13) Compare DFS vs Kahn       14) Load file              15) Save file
+ 0) Exit
+Choose: DFS (algs4 DirectedCycle) found:
+  No valid order exists. Circular prerequisites: CE491 -> CE101 -> CE102 -> CE305 -> CE490 -> CE491
+  (A -> B means A must be passed before B.)
+Kahn (remaining in-degree > 0) found:
+  No valid order exists. Circular prerequisites: CE102 -> CE201 -> CE305 -> CE490 -> CE491 -> CE101 -> CE102
+  (A -> B means A must be passed before B.)
+
+=== Course Planner (32 courses, 46 prerequisites) ===
+ 1) List courses               2) Add course               3) Remove course
+ 4) Add prerequisite           5) Remove prerequisite
+ 6) Direct prerequisites of a course   7) Courses that require a course
+ 8) Valid course order         9) Detect circular prerequisites
+10) Eligibility check         11) Semester plan          12) Dependency list (adjacency)
+13) Compare DFS vs Kahn       14) Load file              15) Save file
+ 0) Exit
+Choose: Course: Prerequisite to remove: Removed.
+
+=== Course Planner (32 courses, 45 prerequisites) ===
+ 1) List courses               2) Add course               3) Remove course
+ 4) Add prerequisite           5) Remove prerequisite
+ 6) Direct prerequisites of a course   7) Courses that require a course
+ 8) Valid course order         9) Detect circular prerequisites
+10) Eligibility check         11) Semester plan          12) Dependency list (adjacency)
+13) Compare DFS vs Kahn       14) Load file              15) Save file
+ 0) Exit
+Choose: Code (e.g. CE210): Name: ECTS credits (1-30): Please enter a whole number.
+ECTS credits (1-30): Added: CE499   Capstone Extra                              7 ECTS
+
+=== Course Planner (33 courses, 45 prerequisites) ===
+ 1) List courses               2) Add course               3) Remove course
+ 4) Add prerequisite           5) Remove prerequisite
+ 6) Direct prerequisites of a course   7) Courses that require a course
+ 8) Valid course order         9) Detect circular prerequisites
+10) Eligibility check         11) Semester plan          12) Dependency list (adjacency)
+13) Compare DFS vs Kahn       14) Load file              15) Save file
+ 0) Exit
+Choose: Course: Prerequisite of CE499: Error: Unknown course code: XYZ
+
+=== Course Planner (33 courses, 45 prerequisites) ===
+ 1) List courses               2) Add course               3) Remove course
+ 4) Add prerequisite           5) Remove prerequisite
+ 6) Direct prerequisites of a course   7) Courses that require a course
+ 8) Valid course order         9) Detect circular prerequisites
+10) Eligibility check         11) Semester plan          12) Dependency list (adjacency)
+13) Compare DFS vs Kahn       14) Load file              15) Save file
+ 0) Exit
+Choose: Course: Prerequisite of CE201: Error: A course cannot be its own prerequisite: CE201
+
+=== Course Planner (33 courses, 45 prerequisites) ===
+ 1) List courses               2) Add course               3) Remove course
+ 4) Add prerequisite           5) Remove prerequisite
+ 6) Direct prerequisites of a course   7) Courses that require a course
+ 8) Valid course order         9) Detect circular prerequisites
+10) Eligibility check         11) Semester plan          12) Dependency list (adjacency)
+13) Compare DFS vs Kahn       14) Load file              15) Save file
+ 0) Exit
+Choose: Code: Removed CE499 and all its prerequisite relationships.
+
+=== Course Planner (32 courses, 45 prerequisites) ===
+ 1) List courses               2) Add course               3) Remove course
+ 4) Add prerequisite           5) Remove prerequisite
+ 6) Direct prerequisites of a course   7) Courses that require a course
+ 8) Valid course order         9) Detect circular prerequisites
+10) Eligibility check         11) Semester plan          12) Dependency list (adjacency)
+13) Compare DFS vs Kahn       14) Load file              15) Save file
+ 0) Exit
+Choose: DFS (algs4 DepthFirstOrder)     0.416 ms
+  PHYS101 MATH111 MATH101 MATH102 MATH202 MATH201 PHYS102 ENG101 ENG102 CE203 CE204 CE307 CE101 CE102 CE201 CE202 CE303 CE401 CE402 CE403 CE406 CE205 CE301 CE302 CE404 CE405 CE304 CE305 CE407 CE490 CE491 CE306
+Kahn (own, queue-based)         0.018 ms
+  CE101 ENG101 MATH101 MATH111 PHYS101 CE102 ENG102 MATH201 MATH102 CE203 PHYS102 CE201 CE306 MATH202 CE204 CE305 CE205 CE202 CE307 CE301 CE304 CE490 CE406 CE401 CE303 CE302 CE407 CE491 CE402 CE403 CE405 CE404
+Both orders are valid but usually different: DFS finishes deep chains first,
+Kahn takes the courses level by level (all courses without prerequisites first).
+For timings on large graphs run planner.tools.Benchmark.
+
+=== Course Planner (32 courses, 45 prerequisites) ===
+ 1) List courses               2) Add course               3) Remove course
+ 4) Add prerequisite           5) Remove prerequisite
+ 6) Direct prerequisites of a course   7) Courses that require a course
+ 8) Valid course order         9) Detect circular prerequisites
+10) Eligibility check         11) Semester plan          12) Dependency list (adjacency)
+13) Compare DFS vs Kahn       14) Load file              15) Save file
+ 0) Exit
+Choose: Goodbye.

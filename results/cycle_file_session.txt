@@ -1,0 +1,26 @@
+Loaded data/curriculum_with_cycle.txt: 32 courses, 46 prerequisite relationships.
+
+=== Course Planner (32 courses, 46 prerequisites) ===
+ 1) List courses               2) Add course               3) Remove course
+ 4) Add prerequisite           5) Remove prerequisite
+ 6) Direct prerequisites of a course   7) Courses that require a course
+ 8) Valid course order         9) Detect circular prerequisites
+10) Eligibility check         11) Semester plan          12) Dependency list (adjacency)
+13) Compare DFS vs Kahn       14) Load file              15) Save file
+ 0) Exit
+Choose: DFS (algs4 DirectedCycle) found:
+  No valid order exists. Circular prerequisites: CE202 -> CE102 -> CE201 -> CE202
+  (A -> B means A must be passed before B.)
+Kahn (remaining in-degree > 0) found:
+  No valid order exists. Circular prerequisites: CE201 -> CE202 -> CE102 -> CE201
+  (A -> B means A must be passed before B.)
+
+=== Course Planner (32 courses, 46 prerequisites) ===
+ 1) List courses               2) Add course               3) Remove course
+ 4) Add prerequisite           5) Remove prerequisite
+ 6) Direct prerequisites of a course   7) Courses that require a course
+ 8) Valid course order         9) Detect circular prerequisites
+10) Eligibility check         11) Semester plan          12) Dependency list (adjacency)
+13) Compare DFS vs Kahn       14) Load file              15) Save file
+ 0) Exit
+Choose: Goodbye.

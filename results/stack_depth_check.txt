@@ -1,0 +1,8 @@
+random V=64000 DFS: ok  Kahn: ok
+random V=128000 DFS: ok  Kahn: ok
+random V=256000 DFS: ok  Kahn: ok
+random V=512000 DFS: ok  Kahn: ok
+chain V=5000 DFS: ok  Kahn: ok
+chain V=10000 DFS: StackOverflowError  Kahn: ok
+chain V=20000 DFS: StackOverflowError  Kahn: ok
+chain V=100000 DFS: StackOverflowError  Kahn: ok

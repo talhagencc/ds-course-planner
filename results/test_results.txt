@@ -1,0 +1,18 @@
+PASS  T01 sample curriculum loads with 32 courses / 45 prerequisites                      24.8 ms
+PASS  T02 both algorithms give a valid order of the sample curriculum                      7.7 ms
+PASS  T03 a prerequisite always comes before its course (CE101 < CE102 < CE201 < CE202)     7.8 ms
+PASS  T04 cycle in data file is detected and reported by both algorithms                   5.9 ms
+PASS  T05 self-prerequisite is rejected                                                    0.8 ms
+PASS  T06 duplicate prerequisite and duplicate course are rejected                         0.6 ms
+PASS  T07 unknown course codes are rejected with a clear message                           2.6 ms
+PASS  T08 empty curriculum: empty order, no crash                                          0.0 ms
+PASS  T09 disconnected courses (no prerequisites at all) are all ordered                   1.1 ms
+PASS  T10 eligibility: new student / after year 1 / with unknown code                      3.0 ms
+PASS  T11 removing a course also removes its prerequisite edges                            1.7 ms
+PASS  T12 semester plan respects prerequisites and the per-semester limit                  4.6 ms
+PASS  T13 save + load gives the same curriculum                                            7.3 ms
+PASS  T14 random DAGs (V = 10 .. 50 000): both orders valid                               91.6 ms
+PASS  T15 random graphs with an added cycle: both report a real cycle                      6.7 ms
+PASS  T16 single course depending on itself in a raw Digraph (self-loop)                   0.0 ms
+
+16 passed, 0 failed
